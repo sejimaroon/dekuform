@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>予約フォーム</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="container">
+    <h1>ご予約フォーム</h1>
+
+    <div id="message" class="message"></div>
+
+    <form id="reservationForm">
+      <div class="form-group">
+        <label for="name">お名前<span class="required">*</span></label>
+        <input type="text" id="name" name="name" required placeholder="山田 太郎">
+      </div>
+
+      <div class="form-group">
+        <label for="email">メールアドレス<span class="required">*</span></label>
+        <input type="email" id="email" name="email" required placeholder="example@email.com">
+      </div>
+
+      <div class="form-group">
+        <label for="date">予約日<span class="required">*</span></label>
+        <input type="date" id="date" name="date" required>
+      </div>
+
+      <div class="form-group">
+        <label for="time">予約時間<span class="required">*</span></label>
+        <input type="time" id="time" name="time" required>
+      </div>
+
+      <div class="form-group">
+        <label for="guests">人数<span class="required">*</span></label>
+        <select id="guests" name="guests" required>
+          <option value="">選択してください</option>
+          <option value="1名">1名</option>
+          <option value="2名">2名</option>
+          <option value="3名">3名</option>
+          <option value="4名">4名</option>
+          <option value="5名">5名</option>
+          <option value="6名以上">6名以上</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="seatType">席の種別<span class="required">*</span></label>
+        <select id="seatType" name="seatType" required>
+          <option value="">選択してください</option>
+          <option value="カウンター席">カウンター席</option>
+          <option value="テーブル席">テーブル席</option>
+          <option value="個室">個室</option>
+          <option value="テラス席">テラス席</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="product">商品予約</label>
+        <select id="product" name="product">
+          <option value="">選択してください（任意）</option>
+          <option value="Aコース（3,000円）">Aコース（3,000円）</option>
+          <option value="Bコース（5,000円）">Bコース（5,000円）</option>
+          <option value="Cコース（8,000円）">Cコース（8,000円）</option>
+          <option value="記念日プラン（10,000円）">記念日プラン（10,000円）</option>
+        </select>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">予約内容を送信</button>
+    </form>
+  </div>
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+  <script>
+    // ========================================
+    // EmailJS設定（ここを編集してください）
+    // ========================================
+    const EMAIL_CONFIG = {
+      PUBLIC_KEY: 'YiFdwbfEsAelV-4Va',              // EmailJSのPublic Key
+      SERVICE_ID: 'service_47ny1fp',              // EmailJSのService ID
+      TEMPLATE_ID_STORE: 'template_32m0jiy',   // 店舗宛てテンプレートID
+      TEMPLATE_ID_CONFIRM: 'template_1wxzihq' // 確認メール用テンプレートID
+    };
+    // ========================================
+
+    // EmailJSの初期化
+    (function () {
+      emailjs.init(EMAIL_CONFIG.PUBLIC_KEY);
+    })();
+
+    document.getElementById('reservationForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const submitBtn = document.getElementById('submitBtn');
+      const messageDiv = document.getElementById('message');
+
+      // ボタンを無効化
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="loading"></span>送信中...';
+
+      // メッセージをクリア
+      messageDiv.className = 'message';
+      messageDiv.style.display = 'none';
+
+      // フォームデータを取得
+      const templateParams = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        date: document.getElementById('date').value,
+        time: document.getElementById('time').value,
+        guests: document.getElementById('guests').value,
+        seatType: document.getElementById('seatType').value,
+        product: document.getElementById('product').value || 'なし'
+      };
+
+      // 店舗宛てのメール送信
+      emailjs.send(EMAIL_CONFIG.SERVICE_ID, EMAIL_CONFIG.TEMPLATE_ID_STORE, templateParams)
+        .then(function (response) {
+          console.log('店舗宛てメール送信成功:', response);
+
+          // 送信者宛ての確認メール送信
+          return emailjs.send(EMAIL_CONFIG.SERVICE_ID, EMAIL_CONFIG.TEMPLATE_ID_CONFIRM, templateParams);
+        })
+        .then(function (response) {
+          console.log('確認メール送信成功:', response);
+
+          // 成功メッセージを表示
+          messageDiv.className = 'message success';
+          messageDiv.textContent = '予約を受け付けました。確認メールをお送りしましたのでご確認ください。';
+          messageDiv.style.display = 'block';
+
+          // フォームをリセット
+          document.getElementById('reservationForm').reset();
+
+          // ボタンを元に戻す
+          submitBtn.disabled = false;
+          submitBtn.textContent = '予約内容を送信';
+        })
+        .catch(function (error) {
+          console.error('送信エラー:', error);
+
+          // エラーメッセージを表示
+          messageDiv.className = 'message error';
+          messageDiv.textContent = '送信に失敗しました。もう一度お試しください。';
+          messageDiv.style.display = 'block';
+
+          // ボタンを元に戻す
+          submitBtn.disabled = false;
+          submitBtn.textContent = '予約内容を送信';
+        });
+    });
+  </script>
+</body>
+
+</html>
